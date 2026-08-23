@@ -1,29 +1,52 @@
-# POC: iFrame PostMessage API Bridge
+# [POC] PostMessage Bridge – A Safe Cross-Origin RPC Layer Between a Parent (Top) Window and an Iframe
 
-This project demonstrates a lightweight API bridge between a parent window and an iframe using the browser's `window.postMessage` API. It establishes a handshake, validates message origins, negotiates an API contract, and supports calling asynchronous methods in either direction.
+## Table of Contents
 
-## What the demo shows
+- [The Problem](#the-problem)
+- [What the Demo Shows](#what-the-demo-shows)
+- [Getting Started](#getting-started)
+   - [Prerequisites](#prerequisites)
+   - [1. Install Dependencies](#1-install-dependencies)
+   - [2. Start Both Servers](#2-start-both-servers)
+   - [3. Open the Demo](#3-open-the-demo)
+   - [Reading the Console Output](#reading-the-console-output)
+   - [Exploring the Failure Cases Directly](#exploring-the-failure-cases-directly)
+- [Notes](#notes)
 
-- A parent page running on `127.0.0.1:5555` communicating with an iframe on `127.0.0.1:8888`.
-- A three-step handshake that establishes a connection and assigns a connection ID.
-- Contract-based method calls: each side declares the methods it provides and the methods it expects to call.
-- Origin and connection ID checks that reject unexpected messages.
-- A successful round trip in which the parent calls the iframe and receives the result `42`.
-- Failure cases involving unsupported contracts, an iframe loaded as a top-level page, and an incorrect parent origin.
+## The Problem
 
-## Getting started
+A parent page and an iframe on a different origin can't call each other's functions directly, since the browser's same-origin policy blocks that. The only sanctioned way for them to talk is `window.postMessage()`. It is an event-driven and pretty simple API for exchanging data. Unfortunately, it doesn't give you:
+
+- A way to know a message actually came from the frame you think it did, and not from some other frame, worker, or malicious script sharing the page.
+- A way to call a method and get its return value back, the way a normal function call works.
+- Any agreement between the two sides about which methods even exist to call.
+
+This repository is a small, self-contained proof of concept for a **bridge** that turns raw `postMessage` into something closer to a real API: designed with authentication checks, contract-based, and able to return values asynchronously in both directions. The implementation focuses on the core idea and can be made more secure with additional hardening before production use.
+
+## What the Demo Shows
+
+- A parent page running on `127.0.0.1:5555` communicating with an iframe on `127.0.0.1:8888` – two different origins to show real cross-origin behavior.
+- A three-step handshake that establishes a connection and assigns a connection ID, so the both sides can communicate to each other through this channel.
+- Contract-based method calls: each side declares the methods it provides/exposes (`allows`) and the methods it expects to call.
+- Every incoming message is checked against the expected origin and connection ID. Anything that doesn't match is rejected.
+- A successful round trip in which the iframe calls a method from parent, which calls the method from iframe and receives the result `42`, logs it and returns `"success"` back to iframe. This shows how the bridge API works in both directions, like the are regular async functions.
+- Failure cases involving unsupported contracts (both rejected safely):
+  1. an iframe loaded as a top-level page;
+  2. an iframe declares an incorrect parent origin.
+
+## Getting Started
 
 ### Prerequisites
 
-- Node.js and npm
+- Node.js (20+) and npm
 
-### 1. Install dependencies
+### 1. Install Dependencies
 
 ```bash
 npm install
 ```
 
-### 2. Start both development servers
+### 2. Start Both Servers
 
 Run each command in a separate terminal:
 
@@ -35,17 +58,17 @@ npm run localhost-5555
 npm run localhost-8888
 ```
 
-The two servers are required because the demo intentionally uses different origins to demonstrate cross-origin communication.
+Two servers are required specifically because the demo relies on the two pages being on different origins to show correctly the cross-origin case.
 
-### 3. Open the demo
+### 3. Open the Demo
 
-Open [http://127.0.0.1:5555/](http://127.0.0.1:5555/) in Chrome. Open DevTools and switch to the Console to inspect the bridge handshake and method calls. Reload the page to observe the initialization sequence again.
+Open [http://127.0.0.1:5555/](http://127.0.0.1:5555/) in the browser. Open DevTools, and watch the Console. Reload the page to see the handshake happen again from scratch.
 
-Enter a value in the code field and click **Get code from top** in the large iframe to test a method call from the iframe to the parent page.
+Enter a value in the code field input and click **Get code from top** in the large iframe to test a method call from the iframe to the parent page.
 
-### Relevant console output
+### Reading the Console Output
 
-The browser adds the source file and line number to each entry. Connection IDs and timings vary between runs, so the following is a shortened example of the relevant messages:
+Connection IDs and timings vary run to run; this is a representative trace of what you'll see:
 
 ```text
 [Bridge] [INFO] [FRAME] [INIT] Trying to establish connection with parent window (handshake 1)
@@ -71,23 +94,14 @@ The bridge rejects messages from unexpected origins or connections and logs a wa
 [Bridge] [WARN] [TOP] Received message with unexpected connectionId: 1vkqoyl6wib, expected: bridge
 ```
 
-## Additional scenarios
+### Exploring the Failure Cases Directly
 
 The following URLs expose individual parts of the demo:
 
-- [http://127.0.0.1:5555/iframe.html](http://127.0.0.1:5555/iframe.html) – opens the iframe page directly with the expected parent origin.
-- [http://127.0.0.1:8888/iframe.html](http://127.0.0.1:8888/iframe.html) – opens the iframe page directly on the other origin.
-- [http://127.0.0.1:8888/](http://127.0.0.1:8888/) – demonstrates initialization with an incorrect parent origin.
-
-## Project structure
-
-```text
-public/
-├── bridge-poc.js  # Bridge implementation
-├── iframe.html    # Iframe-side bridge setup and API calls
-└── index.html     # Parent page, iframes, and demo contract
-```
+- [http://127.0.0.1:5555/iframe.html](http://127.0.0.1:5555/iframe.html) – the iframe page opened directly, with the origin the bridge expects.
+- [http://127.0.0.1:8888/iframe.html](http://127.0.0.1:8888/iframe.html) – the same page, but on the "wrong" origin.
+- [http://127.0.0.1:8888/](http://127.0.0.1:8888/) – the parent page initialized with an origin mismatch.
 
 ## Notes
 
-This is a proof of concept for exploring the `postMessage` communication pattern. The bridge should be hardened further before being used in production, including stronger message validation, error handling, and timeouts.
+This is a proof of concept for exploring the `postMessage` communication pattern, not a production-ready security library. The bridge includes basic origin, connection ID, and contract checks, but there are further ways to make it more secure. Before using anything like this in production, consider stricter message validation, error handling and timeouts for pending calls, structured logging, and frame matching when a page contains more than one iframe.
