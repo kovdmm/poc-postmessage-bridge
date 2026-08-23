@@ -1,0 +1,9 @@
+{
+  "scripts": {
+    "localhost-5555": "live-server --port=5555 public",
+    "localhost-8888": "live-server --port=8888 public"
+  },
+  "devDependencies": {
+    "live-server": "^1.2.2"
+  }
+}

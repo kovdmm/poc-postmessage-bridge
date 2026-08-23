@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Document</title>
+  <script src="bridge-poc.js"></script>
+</head>
+
+<body>
+  <h1>IFrame Content</h1>
+  <p>This is the content of the iframe, running on <b><script>document.write(location.host)</script></b>.</p>
+  <pre id="codeOutput">code</pre>
+  <p><button id="getCode">Get code from top</button></p>
+  <script>
+    const doActionInFrame = () => {
+      console.log("[DEMO] (2) Action performed in the iframe.");
+      return 42;
+    };
+
+    const bridge = new Bridge({
+      parentOrigin: "http://127.0.0.1:5555",
+      contract: {
+        allows: { doActionInFrame },
+        expects: [ 'doActionInTop', 'getCode' ],
+      },
+    });
+    console.log('[FRAME] Bridge initialized in iframe:', bridge);
+
+    // example of communication from the iframe to the top window
+    document.addEventListener('DOMContentLoaded', async() => {
+      const startTime = performance.now();
+      const result = await bridge.doActionInTop(); // (1) calls doActionInTop method from parent
+      if (result) {
+        console.log('[DEMO] (4) Result from top window:', result); // (4) shows result "success"
+        console.log('[DEMO] 4-step communication took:', +(performance.now() - startTime).toFixed(3), 'ms');
+      }
+
+      document.querySelector('button#getCode').addEventListener('click', async () => {
+        const startTime = performance.now();
+        document.querySelector('pre#codeOutput').textContent = (await bridge.getCode()) || 'empty';
+        document.querySelector('pre#codeOutput').textContent+= ` (it took: ${+(performance.now() - startTime).toFixed(3)}) ms)`;
+      });
+    });
+  </script>
+</body>
+
+</html>

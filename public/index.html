@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Document</title>
+  <script src="bridge-poc.js"></script>
+</head>
+
+<body>
+  <h1>Main Content</h1>
+  <input id="code" placeholder='Enter a "code" here'>
+  <p>
+    This is the main content of the page, running on
+    <b>
+      <script>document.write(location.host)</script>. Expected: 127.0.0.1:5555
+    </b>.
+  </p>
+  <div>
+    <iframe src="http://127.0.0.1:8888/iframe.html" width="580" height="400"></iframe>
+  </div>
+  <div>
+    <iframe src="http://127.0.0.1:8888/iframe.html" width="580" height="110" scrolling="no"></iframe>
+  </div>
+  <div>
+    <iframe src="http://127.0.0.1:8888/iframe.html" width="580" height="110" scrolling="no"></iframe>
+  </div>
+  <div>
+    <iframe src="http://127.0.0.1:5555/iframe.html" width="580" height="110" scrolling="no"></iframe>
+  </div>
+
+  <script>
+    const getCode = () => {
+      return document.querySelector('input#code').value;
+    };
+
+    // define one method for the contract
+    const doActionInTop = async () => {
+      console.log("[DEMO] (1) Action called in the main window."); // (1) shows a message
+
+      const result = await bridge.doActionInFrame(); // (2) calls doActionInFrame
+      console.log('[DEMO] (3) Result from iFrame:', result); // (3) shows result of doActionInFrame (42)
+
+      return "success"; // (4) returns "success"
+    };
+
+    // define bridge with the contract
+    const bridge = new Bridge({
+      iframeElement: document.querySelectorAll('iframe')[0],
+      connectionId: 'bridge',
+      contract: {
+        allows: { doActionInTop, getCode },
+        expects: ['doActionInFrame'],
+      },
+    });
+    console.log('[TOP] Bridge initialized in main window:', bridge);
+
+    // Bridges 2-4 (don't support contract)
+    const bridge2 = new Bridge({ iframeElement: document.querySelectorAll('iframe')[1] });
+    console.log('[TOP] Bridge 2 initialized in main window:', bridge2);
+
+    const bridge3 = new Bridge({ iframeElement: document.querySelectorAll('iframe')[2] });
+    console.log('[TOP] Bridge 3 initialized in main window:', bridge2);
+
+    const bridge4 = new Bridge({ iframeElement: document.querySelectorAll('iframe')[3] });
+    console.log('[TOP] Bridge 4 initialized in main window:', bridge4);
+  </script>
+</body>
+
+</html>
