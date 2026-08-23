@@ -39,41 +39,53 @@ This repository is a small, self-contained proof of concept for a **bridge** tha
 
 ## Bridge Initialization
 
-The bridge is initialized on both sides of the connection. Each side declares the methods it exposes and the methods it expects to call. On both pages the contracts "mirror" each other.
+The bridge is initialized on both sides of the connection. Each side declares
+the methods it exposes and the methods it expects to call. Methods are defined
+before the bridge is initialized and can be called later like regular
+asynchronous functions.
 
 ### Parent Window
 
-In the parent window, pass the target iframe element and an optional connection ID. The parent exposes `doActionInTop` and `doSomethingElseInTop`, and expects the iframe to provide `doActionInFrame`:
+In the parent window, define the methods it exposes first. Then pass the target iframe element and an optional connection ID to `Bridge`. The parent exposes two methods, `getCode` and `getStatus`, and expects the iframe to provide `doubleValue`:
 
 ```js
-const doActionInTop = () => {};
-
-const doSomethingElseInTop = () => {};
+const getCode = () => document.querySelector('#code').value; // e.g. "777"
+const getStatus = () => 'ready';
 
 const bridge = new Bridge({
   iframeElement: document.querySelector('iframe'),
   connectionId: 'bridge',
   contract: {
-    exposes: { doActionInTop, doSomethingElseInTop },
-    expects: ['doActionInFrame'],
+    exposes: { getCode, getStatus },
+    expects: ['doubleValue'],
   },
 });
+
+// Call the iframe method later from any async function in the parent window.
+const result = await bridge.doubleValue(21);
+console.log(result); // 42
 ```
 
 ### Iframe
 
-Inside the iframe, pass the expected origin of the parent window. The iframe exposes `doActionInFrame` and expects `doActionInTop` and `getCode`:
+Inside the iframe, define its method first, then pass the expected origin of
+the parent window. The iframe exposes `doubleValue` and expects `getCode` and
+`getStatus`:
 
 ```js
-const doActionInFrame = () => {};
+const doubleValue = (value) => value * 2;
 
 const bridge = new Bridge({
   parentOrigin: 'http://127.0.0.1:5555',
   contract: {
-    exposes: { doActionInFrame },
-    expects: ['doActionInTop', 'doSomethingElseInTop'],
+    exposes: { doubleValue },
+    expects: ['getCode', 'getStatus'],
   },
 });
+
+// Call a parent method later from any async function in the iframe.
+const code = await bridge.getCode();
+console.log(code); // value from the parent input: "777"
 ```
 
 ## Getting Started
