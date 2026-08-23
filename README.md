@@ -43,6 +43,34 @@ Open [http://127.0.0.1:5555/](http://127.0.0.1:5555/) in Chrome. Open DevTools a
 
 Enter a value in the code field and click **Get code from top** in the large iframe to test a method call from the iframe to the parent page.
 
+### Relevant console output
+
+The browser adds the source file and line number to each entry. Connection IDs and timings vary between runs, so the following is a shortened example of the relevant messages:
+
+```text
+[Bridge] [INFO] [FRAME] [INIT] Trying to establish connection with parent window (handshake 1)
+[Bridge] [INFO] [TOP] [INIT] Establishing connection to iframe (bridge, handshake 2)
+[Bridge] [INFO] [FRAME] [INIT] Establishing connection to parent (bridge, handshake 3)
+[Bridge] [INFO] [TOP] [INIT] Connection established (bridge)
+
+[DEMO] (1) Action called in the main window.
+[Bridge] [INFO] [FRAME] Received call for method: doActionInFrame with args: []
+[DEMO] (2) Action performed in the iframe.
+[DEMO] (3) Result from iFrame: 42
+[DEMO] (4) Result from top window: success
+[DEMO] 4-step communication took: 40.2 ms
+
+[Bridge] [INFO] [TOP] Received call for method: getCode with args: []
+[Bridge] [INFO] [FRAME] Received message: { type: 'bridge-call-result', method: 'getCode', result: 'sample-code', ... }
+```
+
+The bridge rejects messages from unexpected origins or connections and logs a warning, for example:
+
+```text
+[Bridge] [WARN] [TOP] [INIT] Received initialization message from unexpected origin: http://127.0.0.1:8888, expected: http://127.0.0.1:5555
+[Bridge] [WARN] [TOP] Received message with unexpected connectionId: 1vkqoyl6wib, expected: bridge
+```
+
 ## Additional scenarios
 
 The following URLs expose individual parts of the demo:

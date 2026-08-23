@@ -153,7 +153,7 @@ class Bridge {
       window.addEventListener('message', this.handleMessage, false);
       this.isReady = true;
     } else if (!this.isIframe && event.data.type === 'bridge-ready' && event.data.connectionId === this.connectionId) {
-      info(this.isIframe, '[INIT] Connection established', this.connectionId);
+      info(this.isIframe, `[INIT] Connection established (${this.connectionId})`);
 
       // Verify contract
       for (const expectedMethod of this.contract.expects || []) {
