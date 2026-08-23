@@ -22,7 +22,7 @@
     const bridge = new Bridge({
       parentOrigin: "http://127.0.0.1:5555",
       contract: {
-        allows: { doActionInFrame },
+        exposes: { doActionInFrame },
         expects: [ 'doActionInTop', 'getCode' ],
       },
     });

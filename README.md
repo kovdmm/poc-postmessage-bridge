@@ -4,6 +4,9 @@
 
 - [The Problem](#the-problem)
 - [What the Demo Shows](#what-the-demo-shows)
+- [Bridge Initialization](#bridge-initialization)
+  - [Parent Window](#parent-window)
+  - [Iframe](#iframe)
 - [Getting Started](#getting-started)
    - [Prerequisites](#prerequisites)
    - [1. Install Dependencies](#1-install-dependencies)
@@ -15,24 +18,63 @@
 
 ## The Problem
 
-A parent page and an iframe on a different origin can't call each other's functions directly, since the browser's same-origin policy blocks that. The only sanctioned way for them to talk is `window.postMessage()`. It is an event-driven and pretty simple API for exchanging data. Unfortunately, it doesn't give you:
+A parent page and an iframe on different origins cannot call each other's functions directly because the browser's same-origin policy blocks them. The standard way for them to communicate is `window.postMessage()`. It is a simple, event-driven API for exchanging data. Unfortunately, it does not give you:
 
 - A way to know a message actually came from the frame you think it did, and not from some other frame, worker, or malicious script sharing the page.
 - A way to call a method and get its return value back, the way a normal function call works.
 - Any agreement between the two sides about which methods even exist to call.
 
-This repository is a small, self-contained proof of concept for a **bridge** that turns raw `postMessage` into something closer to a real API: designed with authentication checks, contract-based, and able to return values asynchronously in both directions. The implementation focuses on the core idea and can be made more secure with additional hardening before production use.
+This repository is a small, self-contained proof of concept for a **bridge** that turns raw `postMessage` into something closer to a real API: with basic authentication checks, contract-based, and able to return values asynchronously in both directions. The implementation focuses on the core idea and can be made more secure with additional hardening before production use.
 
 ## What the Demo Shows
 
 - A parent page running on `127.0.0.1:5555` communicating with an iframe on `127.0.0.1:8888` – two different origins to show real cross-origin behavior.
-- A three-step handshake that establishes a connection and assigns a connection ID, so the both sides can communicate to each other through this channel.
-- Contract-based method calls: each side declares the methods it provides/exposes (`allows`) and the methods it expects to call.
+- A three-step handshake between the parent window and a specific iframe. It establishes a connection and assigns a connection ID so both sides can communicate through the bridge.
+- Contract-based method calls: each side declares the methods it exposes and the methods it expects to call.
 - Every incoming message is checked against the expected origin and connection ID. Anything that doesn't match is rejected.
-- A successful round trip in which the iframe calls a method from parent, which calls the method from iframe and receives the result `42`, logs it and returns `"success"` back to iframe. This shows how the bridge API works in both directions, like the are regular async functions.
+- A successful round trip in which the iframe calls a method from the parent, which calls a method in the iframe, receives the result `42`, logs it, and returns `"success"` to the iframe. This shows how the bridge API works in both directions, like regular async functions.
 - Failure cases involving unsupported contracts (both rejected safely):
   1. an iframe loaded as a top-level page;
   2. an iframe declares an incorrect parent origin.
+
+## Bridge Initialization
+
+The bridge is initialized on both sides of the connection. Each side declares the methods it exposes and the methods it expects to call. On both pages the contracts "mirror" each other.
+
+### Parent Window
+
+In the parent window, pass the target iframe element and an optional connection ID. The parent exposes `doActionInTop` and `doSomethingElseInTop`, and expects the iframe to provide `doActionInFrame`:
+
+```js
+const doActionInTop = () => {};
+
+const doSomethingElseInTop = () => {};
+
+const bridge = new Bridge({
+  iframeElement: document.querySelector('iframe'),
+  connectionId: 'bridge',
+  contract: {
+    exposes: { doActionInTop, doSomethingElseInTop },
+    expects: ['doActionInFrame'],
+  },
+});
+```
+
+### Iframe
+
+Inside the iframe, pass the expected origin of the parent window. The iframe exposes `doActionInFrame` and expects `doActionInTop` and `getCode`:
+
+```js
+const doActionInFrame = () => {};
+
+const bridge = new Bridge({
+  parentOrigin: 'http://127.0.0.1:5555',
+  contract: {
+    exposes: { doActionInFrame },
+    expects: ['doActionInTop', 'doSomethingElseInTop'],
+  },
+});
+```
 
 ## Getting Started
 

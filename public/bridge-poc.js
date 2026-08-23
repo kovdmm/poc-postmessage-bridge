@@ -130,7 +130,7 @@ class Bridge {
       info(this.isIframe, `[INIT] Establishing connection to iframe (${this.connectionId}, handshake 2)`);
 
       // Try to establish connection with specific iframe from top window
-      const contract = { expects: this.contract.expects || [], allows: Object.keys(this.contract.allows || {}) };
+      const contract = { expects: this.contract.expects || [], exposes: Object.keys(this.contract.exposes || {}) };
       this.sendMessage({ type: 'bridge-parent-ready', connectionId: this.connectionId, contract }); // sends message to a specific iframe
     } else if (this.isIframe && event.data.type === 'bridge-parent-ready') {
       // setup connection ID for future communications
@@ -140,13 +140,13 @@ class Bridge {
 
       // Verify contract
       for (const expectedMethod of this.contract.expects || []) {
-        if (event.data.contract?.allows?.includes(expectedMethod)) {
+        if (event.data.contract?.exposes?.includes(expectedMethod)) {
           this.verifiedMethods.add(expectedMethod);
         }
       }
 
       // Establish connection with the frame (notify frame that connection is established)
-      const contract = { expects: this.contract.expects || [], allows: Object.keys(this.contract.allows || {}) };
+      const contract = { expects: this.contract.expects || [], exposes: Object.keys(this.contract.exposes || {}) };
       this.sendMessage({ type: 'bridge-ready', connectionId: this.connectionId, contract });
 
       window.removeEventListener('message', this.handleInit);
@@ -157,7 +157,7 @@ class Bridge {
 
       // Verify contract
       for (const expectedMethod of this.contract.expects || []) {
-        if (event.data.contract?.allows?.includes(expectedMethod)) {
+        if (event.data.contract?.exposes?.includes(expectedMethod)) {
           this.verifiedMethods.add(expectedMethod);
         }
       }
@@ -186,9 +186,9 @@ class Bridge {
       const { method, args } = event.data;
       info(this.isIframe, `Received call for method: ${method} with args:`, args);
 
-      if (this.contract.allows && typeof this.contract.allows[method] === 'function') {
+      if (this.contract.exposes && typeof this.contract.exposes[method] === 'function') {
         const callUID = event.data.callUID;
-        const result = await this.contract.allows[method](...args);
+        const result = await this.contract.exposes[method](...args);
         this.sendMessage({ type: 'bridge-call-result', callUID, method, result });
       } else {
         warning(this.isIframe, `Received call for unrecognized method: ${method}`);

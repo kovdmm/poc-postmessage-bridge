@@ -50,7 +50,7 @@
       iframeElement: document.querySelectorAll('iframe')[0],
       connectionId: 'bridge',
       contract: {
-        allows: { doActionInTop, getCode },
+        exposes: { doActionInTop, getCode },
         expects: ['doActionInFrame'],
       },
     });
